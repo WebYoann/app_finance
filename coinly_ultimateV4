@@ -1,0 +1,639 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  TrendingUp, 
+  Target, 
+  Award, 
+  Home, 
+  ChevronRight, 
+  Zap, 
+  Clock, 
+  ShieldAlert,
+  Sparkles,
+  Lock,
+  CheckCircle2,
+  Star,
+  Gift,
+  ArrowRight,
+  X,
+  Mountain,
+  ChevronLeft,
+  TreePine,
+  Cloud,
+  Moon,
+  Sun,
+  CalendarCheck
+} from 'lucide-react';
+
+// --- UI COMPONENTS ---
+
+const CoinlyMascot = ({ mood = 'happy', size = 'md', talking = false }) => {
+  const sizeClasses = { sm: 'w-10 h-10', md: 'w-24 h-24', lg: 'w-40 h-40', xl: 'w-56 h-56' };
+  
+  return (
+    <div className={`${sizeClasses[size]} relative transition-all duration-500`}>
+      <svg viewBox="0 0 100 100" className={`w-full h-full drop-shadow-xl ${talking ? 'animate-bounce-slow' : 'animate-float'}`}>
+        {/* Corps */}
+        <circle cx="50" cy="50" r="48" fill="#FFD700" stroke="#DAA520" strokeWidth="4" />
+        <circle cx="50" cy="50" r="40" fill="none" stroke="#F4C430" strokeWidth="2" strokeDasharray="5,5" />
+        <path d="M25 25 Q 50 10 75 25" stroke="rgba(255,255,255,0.6)" strokeWidth="5" fill="none" strokeLinecap="round" />
+        
+        {/* Expressions */}
+        {mood === 'happy' && (
+          <>
+            <circle cx="35" cy="45" r="5" fill="#333" /><circle cx="65" cy="45" r="5" fill="#333" />
+            <path d="M30 60 Q 50 75 70 60" fill="none" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="25" cy="55" r="3" fill="#FF6B6B" opacity="0.6" /><circle cx="75" cy="55" r="3" fill="#FF6B6B" opacity="0.6" />
+          </>
+        )}
+        {mood === 'excited' && (
+          <>
+            <path d="M30 45 L40 45" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+            <path d="M60 45 L70 45" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+            <path d="M30 60 Q 50 80 70 60" fill="#333" />
+            <circle cx="25" cy="55" r="4" fill="#FF6B6B" opacity="0.8" /><circle cx="75" cy="55" r="4" fill="#FF6B6B" opacity="0.8" />
+          </>
+        )}
+        {mood === 'winking' && (
+           <>
+            <circle cx="35" cy="45" r="5" fill="#333" />
+            <path d="M60 45 L70 45" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+            <path d="M30 60 Q 50 75 70 60" fill="none" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+           </>
+        )}
+        {mood === 'thinking' && (
+          <>
+            <circle cx="35" cy="45" r="5" fill="#333" />
+            <rect x="60" y="42" width="10" height="4" fill="#333" />
+            <path d="M40 65 Q 50 65 60 65" stroke="#333" strokeWidth="4" strokeLinecap="round" />
+          </>
+        )}
+      </svg>
+    </div>
+  );
+};
+
+const Card = ({ children, className = "", onClick }) => (
+  <div onClick={onClick} className={`bg-white rounded-3xl shadow-sm border border-slate-100 p-6 ${onClick ? 'cursor-pointer active:scale-95 transition-transform' : ''} ${className}`}>
+    {children}
+  </div>
+);
+
+const Button = ({ children, variant = 'primary', className = "", onClick, fullWidth = false, disabled = false }) => {
+  const baseStyle = "py-4 px-6 rounded-2xl font-bold text-center transition-all duration-200 shadow-lg active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:shadow-none";
+  const variants = {
+    primary: "bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-900 shadow-amber-200",
+    secondary: "bg-white text-slate-700 border-2 border-slate-100 hover:bg-slate-50",
+    outline: "bg-transparent border-2 border-amber-400 text-amber-600",
+    ghost: "bg-transparent text-slate-500 shadow-none hover:bg-slate-100"
+  };
+  return <button onClick={onClick} disabled={disabled} className={`${baseStyle} ${variants[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}>{children}</button>;
+};
+
+const ProgressBar = ({ progress, max = 100, color = "bg-yellow-400" }) => {
+  const percentage = Math.min(100, Math.max(0, (progress / max) * 100));
+  return (
+    <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden">
+      <div className={`h-full ${color} transition-all duration-1000 ease-out`} style={{ width: `${percentage}%` }} />
+    </div>
+  );
+};
+
+const RoutineModal = ({ onClose, onComplete }) => {
+  const [checked, setChecked] = useState({ budget: false, learn: false, goal: false });
+  
+  const handleCheck = (key) => {
+    setChecked(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const allChecked = Object.values(checked).every(Boolean);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in">
+      <div className="bg-white w-full max-w-md rounded-[2rem] p-6 relative shadow-2xl">
+        <button onClick={onClose} className="absolute top-4 right-4 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"><X size={24} /></button>
+        
+        <div className="flex flex-col items-center mb-6">
+          <div className="mb-2"><CoinlyMascot size="sm" mood="excited" /></div>
+          <h2 className="text-2xl font-black text-slate-800">Routine Quotidienne</h2>
+          <p className="text-slate-500 text-sm">3 actions pour la liberté financière</p>
+        </div>
+
+        <div className="space-y-3 mb-8">
+            {[
+                { id: 'budget', icon: ShieldAlert, label: 'Vérifier mes comptes' },
+                { id: 'learn', icon: Award, label: 'Apprendre une notion' },
+                { id: 'goal', icon: Target, label: 'Visualiser mon objectif' }
+            ].map(item => (
+                <div key={item.id} onClick={() => handleCheck(item.id)} className={`p-4 rounded-2xl border-2 cursor-pointer flex items-center gap-4 transition-all ${checked[item.id] ? 'border-green-500 bg-green-50' : 'border-slate-100 hover:border-yellow-400 hover:bg-yellow-50/50'}`}>
+                    <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-colors ${checked[item.id] ? 'bg-green-500 border-green-500 text-white' : 'border-slate-200 bg-white text-slate-300'}`}>
+                        {checked[item.id] ? <CheckCircle2 size={16} /> : <div className="w-2 h-2 rounded-full bg-slate-200" />}
+                    </div>
+                    <span className={`font-bold text-lg ${checked[item.id] ? 'text-green-800' : 'text-slate-600'}`}>{item.label}</span>
+                </div>
+            ))}
+        </div>
+
+        <Button onClick={() => { onComplete(); onClose(); }} disabled={!allChecked} fullWidth variant={allChecked ? 'primary' : 'secondary'}>
+           {allChecked ? 'Valider (+1 jour de série) 🎉' : 'Complète ta routine'}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// --- DATA (QUETES V2) ---
+
+const WORLDS = [
+  { 
+    id: 1, 
+    title: "La Vallée des Débuts", 
+    range: "0 - 5k€", 
+    desc: "Construis tes fondations", 
+    fromColor: "from-emerald-400", 
+    toColor: "to-teal-600", 
+    locked: false,
+    renderDecor: () => (
+      <>
+        <TreePine className="absolute bottom-0 left-4 text-emerald-800/20 w-24 h-24" />
+        <TreePine className="absolute bottom-0 right-12 text-emerald-900/20 w-16 h-16" />
+        <TreePine className="absolute bottom-0 right-[-10px] text-emerald-800/20 w-32 h-32" />
+        <Sun className="absolute top-4 right-8 text-yellow-300/40 w-12 h-12 animate-pulse" />
+      </>
+    )
+  },
+  { 
+    id: 2, 
+    title: "Le Mont de l'Épargne", 
+    range: "5k - 20k€", 
+    desc: "Automatise ton système", 
+    fromColor: "from-cyan-500", 
+    toColor: "to-blue-600", 
+    locked: true,
+    renderDecor: () => (
+      <>
+        <Mountain className="absolute bottom-[-10px] right-0 text-blue-900/20 w-40 h-40" />
+        <Mountain className="absolute bottom-0 left-0 text-blue-800/20 w-24 h-24" />
+        <Cloud className="absolute top-4 left-8 text-white/20 w-16 h-16 animate-float" style={{animationDelay: '1s'}} />
+        <Cloud className="absolute top-12 right-4 text-white/10 w-12 h-12 animate-float" />
+      </>
+    )
+  },
+  { 
+    id: 3, 
+    title: "Le Pic de l'Investissement", 
+    range: "20k - 100k€", 
+    desc: "Fais travailler l'argent", 
+    fromColor: "from-indigo-500", 
+    toColor: "to-purple-700", 
+    locked: true,
+    renderDecor: () => (
+      <>
+        <TrendingUp className="absolute bottom-4 right-4 text-white/20 w-32 h-32" />
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+        <Star className="absolute top-4 left-1/4 text-yellow-300/30 w-6 h-6 animate-pulse" />
+      </>
+    )
+  },
+  { 
+    id: 4, 
+    title: "Le Sommet de la Liberté", 
+    range: "100k€ +", 
+    desc: "L'effet boule de neige", 
+    fromColor: "from-fuchsia-600", 
+    toColor: "to-rose-600", 
+    locked: true,
+    renderDecor: () => (
+      <>
+        <Moon className="absolute top-4 right-4 text-yellow-100/40 w-16 h-16" />
+        <Sparkles className="absolute bottom-8 left-8 text-white/30 w-12 h-12 animate-pulse" />
+        <Sparkles className="absolute top-12 left-20 text-white/20 w-8 h-8 animate-pulse" style={{animationDelay: '0.5s'}} />
+        <div className="absolute bottom-0 w-full h-1/2 bg-gradient-to-t from-black/20 to-transparent"></div>
+      </>
+    )
+  },
+];
+
+const QUESTS_DATA = {
+  1: [ 
+    { id: 101, title: "L'Effet Boule de Neige", type: "lesson", status: "completed", stars: 3 },
+    { id: 102, title: "Tuer les Dettes", type: "lesson", status: "unlocked", stars: 0 },
+    { id: 103, title: "Bonus de Série", type: "chest", status: "locked", stars: 0 },
+    { id: 104, title: "Le Budget 50/30/20", type: "lesson", status: "locked", stars: 0 },
+    { id: 105, title: "Premier Virement", type: "lesson", status: "locked", stars: 0 },
+  ]
+};
+
+const LEVELS = [
+  { id: 1, name: "Mode Survie", min: -5000, max: 0, icon: ShieldAlert, color: "text-red-500", desc: "Stopper l'hémorragie" },
+  { id: 2, name: "Stabilisation", min: 0, max: 2000, icon: CheckCircle2, color: "text-orange-500", desc: "Cashflow positif" },
+  { id: 3, name: "Épargne Secours", min: 2000, max: 6000, icon: Lock, color: "text-yellow-500", desc: "La sécurité d'abord" },
+  { id: 4, name: "Le Renouveau", min: 6000, max: 15000, icon: Sparkles, color: "text-green-500", desc: "Premiers investissements" },
+  { id: 5, name: "Le Génie", min: 15000, max: 1000000, icon: Zap, color: "text-purple-500", desc: "Zone de génie" }
+];
+
+// --- ONBOARDING (V3 - Sans Patrimoine) ---
+
+const Onboarding = ({ onComplete }) => {
+  const [step, setStep] = useState(0);
+  const [data, setData] = useState({ name: "", age: "", goal: "" });
+
+  const nextStep = () => setStep(s => s + 1);
+  const updateData = (key, val) => setData(prev => ({ ...prev, [key]: val }));
+
+  const steps = [
+    // 0. Intro
+    <div className="flex flex-col items-center text-center space-y-8 animate-fade-in">
+      <CoinlyMascot size="xl" mood="happy" talking />
+      <div><h1 className="text-3xl font-black text-slate-800 mb-2">Salut ! Moi c'est Coinly.</h1><p className="text-slate-500 text-lg">Je suis là pour transformer tes finances en jeu d'enfant.</p></div>
+      <Button onClick={nextStep} className="w-full animate-pulse-subtle">C'est parti ! <ArrowRight/></Button>
+    </div>,
+    // 1. Name
+    <div className="flex flex-col space-y-6 animate-fade-in w-full">
+      <div className="flex justify-center mb-4"><CoinlyMascot size="md" mood="winking" /></div>
+      <h2 className="text-2xl font-bold text-slate-800 text-center">Comment je t'appelle ?</h2>
+      <input type="text" placeholder="Ton prénom..." className="w-full p-4 text-xl font-bold border-2 border-slate-200 rounded-2xl focus:border-yellow-400 focus:outline-none text-center"
+        value={data.name} onChange={(e) => updateData('name', e.target.value)} />
+      <Button onClick={nextStep} disabled={!data.name} className="w-full">Enchanté {data.name} !</Button>
+    </div>,
+    // 2. Age
+    <div className="flex flex-col space-y-6 animate-fade-in w-full">
+      <div className="flex justify-center mb-4"><CoinlyMascot size="md" mood="thinking" /></div>
+      <h2 className="text-2xl font-bold text-slate-800 text-center">Quel âge as-tu ?</h2>
+      <p className="text-center text-slate-400 text-sm">Important pour calculer ton horizon millionnaire.</p>
+      <input type="number" placeholder="24" className="w-full p-4 text-xl font-bold border-2 border-slate-200 rounded-2xl focus:border-yellow-400 focus:outline-none text-center"
+        value={data.age} onChange={(e) => updateData('age', e.target.value)} />
+      <Button onClick={nextStep} disabled={!data.age} className="w-full">C'est noté !</Button>
+    </div>,
+    // 3. Goal
+    <div className="flex flex-col space-y-6 animate-fade-in w-full">
+      <div className="flex justify-center mb-4"><CoinlyMascot size="md" mood="happy" /></div>
+      <h2 className="text-2xl font-bold text-slate-800 text-center">Ton objectif principal ?</h2>
+      <div className="space-y-3">
+        {[{ id: 'security', label: '🔐 Sécuriser mon avenir', icon: Lock }, { id: 'freedom', label: '🏝️ Indépendance financière', icon: Sparkles }, { id: 'control', label: '🕹️ Mieux gérer mon budget', icon: Target }].map((item) => (
+          <button key={item.id} onClick={() => { updateData('goal', item.id); setTimeout(nextStep, 300); }}
+            className={`w-full p-4 rounded-2xl border-2 flex items-center gap-4 font-bold text-left transition-all ${data.goal === item.id ? 'border-yellow-400 bg-yellow-50 text-slate-900' : 'border-slate-100 bg-white text-slate-600'}`}>
+            <div className="bg-slate-100 p-2 rounded-lg">{React.createElement(item.icon, { size: 20 })}</div>{item.label}
+          </button>
+        ))}
+      </div>
+    </div>,
+    // 4. Final
+    <div className="flex flex-col items-center text-center space-y-8 animate-fade-in">
+      <CoinlyMascot size="xl" mood="excited" talking />
+      <div><h1 className="text-3xl font-black text-slate-800 mb-2">Tout est prêt !</h1><p className="text-slate-500">Découvrons ensemble à quelle vitesse tu peux atteindre ton premier million.</p></div>
+      <Button onClick={() => onComplete(data)} className="w-full">Lancer l'aventure 🚀</Button>
+    </div>
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-slate-50 z-50 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">{steps[step]}</div>
+      <div className="absolute bottom-8 flex gap-2">
+        {steps.map((_, i) => <div key={i} className={`w-2 h-2 rounded-full transition-all ${i === step ? 'w-6 bg-yellow-400' : 'bg-slate-300'}`} />)}
+      </div>
+    </div>
+  );
+};
+
+// --- QUETES COMPONENTS (V2) ---
+
+const QuestNode = ({ quest, onClick }) => {
+  const isLocked = quest.status === 'locked';
+  const isCompleted = quest.status === 'completed';
+  
+  let bgColor = isLocked ? 'bg-stone-300' : isCompleted ? 'bg-yellow-400' : 'bg-white';
+  let borderColor = isLocked ? 'border-stone-400' : isCompleted ? 'border-yellow-600' : 'border-slate-200';
+  let iconColor = isLocked ? 'text-stone-500' : isCompleted ? 'text-yellow-800' : 'text-slate-400';
+
+  if (!isLocked && !isCompleted) { 
+    bgColor = 'bg-yellow-400';
+    borderColor = 'border-yellow-600';
+    iconColor = 'text-white';
+  }
+
+  return (
+    <div className="flex flex-col items-center relative z-10 mb-8 group">
+      <button 
+        onClick={() => !isLocked && onClick(quest)}
+        disabled={isLocked}
+        className={`w-20 h-20 rounded-full border-b-4 ${bgColor} ${borderColor} flex items-center justify-center transform transition-transform active:translate-y-1 active:border-b-0 shadow-xl ${isLocked ? '' : 'animate-pulse-subtle hover:-translate-y-1'}`}
+      >
+        {quest.type === 'chest' ? <Gift size={32} className={iconColor} /> : 
+         isCompleted ? <CheckCircle2 size={32} className="text-yellow-800" /> : 
+         isLocked ? <Lock size={32} className="text-stone-500" /> : 
+         <Star size={32} fill="currentColor" className="text-white" />}
+      </button>
+      
+      {quest.type === 'lesson' && !isLocked && (
+        <div className="flex mt-2 gap-1 bg-black/20 px-2 py-1 rounded-full backdrop-blur-sm">
+           {[1,2,3].map(s => (
+             <Star key={s} size={10} fill={s <= quest.stars ? "#FACC15" : "none"} className={s <= quest.stars ? "text-yellow-400" : "text-white/50"} />
+           ))}
+        </div>
+      )}
+      
+      <span className={`mt-2 font-bold text-sm ${isLocked ? 'text-slate-500' : 'text-white drop-shadow-md'} px-2 rounded-lg`}>
+        {quest.title}
+      </span>
+    </div>
+  );
+};
+
+const FullPageLesson = ({ quest, onClose }) => {
+  const [step, setStep] = useState(0);
+  const [finished, setFinished] = useState(false);
+
+  const content = [
+    { type: 'intro', text: "Imagine que tes dettes sont des trous dans ton sac à dos.", mascot: 'thinking' },
+    { type: 'content', title: "La Méthode Avalanche", body: "L'idée est simple : attaque toujours la dette avec le plus gros taux d'intérêt en premier. Mathématiquement, c'est ce qui te fait gagner le plus d'argent.", mascot: 'happy' },
+    { type: 'quiz', question: "Quelle dette est prioritaire ?", options: ["Dette à 2% (10 000€)", "Dette à 15% (1 000€)"], correct: 1, mascot: 'winking' },
+    { type: 'success', text: "Bravo ! Tu viens de comprendre une règle d'or.", mascot: 'excited' }
+  ];
+
+  const handleNext = () => {
+    if (step < content.length - 1) setStep(s => s + 1);
+    else setFinished(true);
+  };
+
+  if (finished) {
+    return (
+      <div className="fixed inset-0 z-50 bg-yellow-400 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
+        <CoinlyMascot size="xl" mood="excited" talking />
+        <h2 className="text-4xl font-black text-slate-900 mt-8 mb-2">Leçon Validée !</h2>
+        <p className="text-yellow-800 font-bold text-2xl mb-8">+50 XP</p>
+        <Button variant="secondary" onClick={onClose} className="w-full max-w-xs">Retour au sentier</Button>
+      </div>
+    );
+  }
+
+  const slide = content[step];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col animate-fade-in">
+      <div className="p-4 flex items-center justify-between bg-white shadow-sm">
+        <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full"><X size={24} className="text-slate-400"/></button>
+        <div className="w-1/2 bg-slate-100 h-2 rounded-full">
+          <div className="bg-yellow-400 h-full rounded-full transition-all duration-500" style={{ width: `${((step + 1) / content.length) * 100}%` }} />
+        </div>
+        <span className="text-xs font-bold text-slate-400 w-8 text-right">{step + 1}/{content.length}</span>
+      </div>
+
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto w-full">
+        <div className="mb-8"><CoinlyMascot size="md" mood={slide.mascot} /></div>
+        {slide.type === 'intro' && <h1 className="text-2xl font-bold text-slate-800">{slide.text}</h1>}
+        {slide.type === 'content' && (<div className="space-y-4"><h2 className="text-2xl font-black text-slate-800">{slide.title}</h2><p className="text-lg text-slate-600 leading-relaxed">{slide.body}</p></div>)}
+        {slide.type === 'quiz' && (<div className="w-full space-y-6"><h2 className="text-xl font-bold text-slate-800">{slide.question}</h2><div className="space-y-3">{slide.options.map((opt, idx) => (<button key={idx} onClick={handleNext} className="w-full p-4 border-2 border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-yellow-50 hover:border-yellow-400 active:scale-95 transition-all text-left">{opt}</button>))}</div></div>)}
+        {slide.type === 'success' && <h2 className="text-3xl font-bold text-green-600">{slide.text}</h2>}
+      </div>
+
+      {slide.type !== 'quiz' && (<div className="p-6 bg-white border-t border-slate-100"><Button onClick={handleNext} fullWidth className="max-w-md mx-auto">Continuer</Button></div>)}
+    </div>
+  );
+};
+
+const WorldSelection = ({ onSelect }) => (
+  <div className="p-6 space-y-6 pb-24 animate-fade-in">
+    <div className="text-center mb-8"><h2 className="text-2xl font-black text-slate-800">Ta carte du monde</h2><p className="text-slate-500">Choisis ton prochain sommet à gravir.</p></div>
+    {WORLDS.map((world) => (
+      <div key={world.id} onClick={() => !world.locked && onSelect(world.id)} className={`relative rounded-3xl overflow-hidden h-48 flex items-end p-6 shadow-lg transition-transform duration-300 group ${world.locked ? 'opacity-80 grayscale-[0.5] cursor-not-allowed' : 'cursor-pointer hover:scale-105 hover:shadow-xl'}`}>
+        {/* Dynamic Gradient Background */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${world.fromColor} ${world.toColor}`}></div>
+        
+        {/* Specific Decor Elements */}
+        <div className="absolute inset-0 opacity-80 pointer-events-none">
+            {world.renderDecor()}
+        </div>
+
+        {/* Glassmorphism Content Area */}
+        <div className="relative z-10 text-white w-full">
+          <div className="flex justify-between items-start mb-1">
+              <h3 className="font-black text-2xl leading-tight w-2/3 drop-shadow-md">{world.title}</h3>
+              {world.locked ? <div className="bg-black/20 p-2 rounded-full backdrop-blur-md"><Lock size={20} className="text-white/80" /></div> : <div className="bg-white/20 backdrop-blur-md p-2 rounded-full"><ChevronRight size={24} /></div>}
+          </div>
+          <div className="flex justify-between items-end">
+              <p className="text-sm font-medium text-white/90 drop-shadow-sm">{world.desc}</p>
+              <span className="text-xs font-bold bg-white/20 px-2 py-1 rounded-lg backdrop-blur-md">{world.range}</span>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+const PathView = ({ worldId, onBack, onSelectQuest }) => {
+  const quests = QUESTS_DATA[worldId] || [];
+  const world = WORLDS.find(w => w.id === worldId);
+  
+  const bgClass = world ? `bg-gradient-to-b ${world.fromColor} ${world.toColor}` : 'bg-gradient-to-b from-emerald-400 to-emerald-600';
+
+  return (
+    <div className={`flex flex-col h-full relative ${bgClass} text-white`}>
+       <div className="p-4 flex items-center gap-4 z-20 relative bg-black/10 backdrop-blur-sm"><button onClick={onBack} className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition"><ChevronLeft /></button><h2 className="font-bold text-lg">{world?.title}</h2></div>
+       <div className="flex-1 overflow-y-auto pb-32 pt-12 px-6 relative">
+          <div className="absolute top-20 left-4 opacity-20"><TreePine size={48} /></div>
+          <div className="absolute top-60 right-8 opacity-10"><Cloud size={64} /></div>
+          <svg className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-24 pointer-events-none z-0 opacity-30"><path d="M50 0 Q 90 100 50 200 T 50 400 T 50 600 T 50 800" stroke="white" strokeWidth="6" fill="none" strokeDasharray="15,15" strokeLinecap="round"/></svg>
+          <div className="flex flex-col items-center w-full relative z-10 space-y-4">
+              {quests.map((quest, index) => (<div key={quest.id} className={`flex w-full ${index % 2 === 0 ? 'justify-center' : 'justify-center'}`}><div className={`${index % 2 === 0 ? 'translate-x-8' : '-translate-x-8'} transition-all duration-500`}><QuestNode quest={quest} onClick={onSelectQuest} /></div></div>))}
+              <div className="mt-8 flex flex-col items-center opacity-70"><Mountain size={40} className="mb-2" /><p className="font-bold text-sm">Sommet en vue !</p></div>
+          </div>
+       </div>
+    </div>
+  );
+};
+
+// --- MAIN VIEWS ---
+
+const LearnView = ({ userData }) => {
+  const [viewMode, setViewMode] = useState('worlds');
+  const [activeWorld, setActiveWorld] = useState(null);
+  const [activeQuest, setActiveQuest] = useState(null);
+
+  const handleSelectWorld = (id) => { setActiveWorld(id); setViewMode('path'); };
+  const handleSelectQuest = (quest) => { setActiveQuest(quest); setViewMode('lesson'); };
+  const closeLesson = () => { setActiveQuest(null); setViewMode('path'); };
+
+  if (viewMode === 'lesson' && activeQuest) return <FullPageLesson quest={activeQuest} onClose={closeLesson} />;
+  if (viewMode === 'path') return <PathView worldId={activeWorld} onBack={() => setViewMode('worlds')} onSelectQuest={handleSelectQuest} />;
+  return <WorldSelection onSelect={handleSelectWorld} />;
+};
+
+const TTMCalculatorView = ({ userData, setUserData, onBack }) => {
+  const [years, setYears] = useState(0);
+  const [ageAtMillion, setAgeAtMillion] = useState(0);
+
+  useEffect(() => {
+    const calculateTTM = () => {
+      const target = 1000000;
+      let balance = parseFloat(userData.netWorth) || 0;
+      let monthlyRate = (userData.returnRate / 100) / 12;
+      let months = 0;
+
+      if (userData.monthlySavings <= 0 && balance < target && balance <= 0) return -1; 
+      if (balance >= target) return 0;
+
+      while (balance < target && months < 1200) { 
+        balance = balance * (1 + monthlyRate) + parseFloat(userData.monthlySavings);
+        months++;
+      }
+      return (months / 12).toFixed(1);
+    };
+
+    const ttm = calculateTTM();
+    setYears(ttm > 100 ? "> 100" : ttm);
+    
+    if (ttm !== -1 && ttm !== "> 100") {
+      const startAge = parseInt(userData.age) || 24;
+      setAgeAtMillion(Math.floor(startAge + parseFloat(ttm)));
+    } else {
+      setAgeAtMillion(null);
+    }
+  }, [userData]);
+
+  const handleSliderChange = (field, value) => setUserData(prev => ({ ...prev, [field]: parseInt(value) }));
+
+  return (
+    <div className="flex flex-col h-full bg-slate-50 pb-24 animate-fade-in">
+      <div className="bg-slate-900 text-white p-8 rounded-b-[3rem] shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-4 opacity-10"><CoinlyMascot size="xl" mood="excited" /></div>
+        <button onClick={onBack} className="text-slate-400 hover:text-white mb-4 text-sm font-bold flex items-center gap-1 relative z-10"><ChevronRight className="rotate-180 w-4 h-4" /> Retour</button>
+        <div className="text-center mt-2 relative z-10">
+          <p className="text-slate-400 text-sm uppercase tracking-widest font-bold mb-2">Time To Million</p>
+          {years === -1 ? <h1 className="text-3xl font-bold text-red-400">Action requise !</h1> : (
+            <div className="flex flex-col items-center">
+              <h1 className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-500">{years} <span className="text-2xl text-slate-400 font-normal">ans</span></h1>
+              {ageAtMillion && <div className="mt-2 bg-slate-800/50 px-4 py-1 rounded-full border border-slate-700"><p className="text-emerald-400 font-medium text-sm">Millionnaire à {ageAtMillion} ans 🎉</p></div>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="px-6 -mt-8 z-10 space-y-6">
+         <Card className="space-y-6">
+            {[{id:'netWorth', l:'Patrimoine', max:50000, step:100, u:'€'}, {id:'monthlySavings', l:'Épargne/mois', max:2000, step:50, u:'€'}, {id:'returnRate', l:'Rendement', max:15, step:0.5, u:'%'}].map(f => (
+              <div key={f.id}>
+                <div className="flex justify-between mb-2"><label className="text-slate-600 font-medium">{f.l}</label><span className="font-bold text-slate-900">{userData[f.id]} {f.u}</span></div>
+                <input type="range" min={f.id==='returnRate'?1:0} max={f.max} step={f.step} value={userData[f.id]} onChange={(e) => handleSliderChange(f.id, e.target.value)} className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-yellow-500" />
+              </div>
+            ))}
+         </Card>
+         <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-100 flex items-start gap-3"><CoinlyMascot size="sm" mood="thinking" /><div><h4 className="font-bold text-slate-800 text-sm">Astuce</h4><p className="text-xs text-slate-600 mt-1">Augmenter ton épargne de 100€ réduit l'attente de <strong>4 ans</strong> !</p></div></div>
+      </div>
+    </div>
+  );
+};
+
+const HomeView = ({ userData, setUserData, setView }) => {
+  const [showRoutine, setShowRoutine] = useState(false);
+  const currentLevel = LEVELS.find(l => userData.netWorth >= l.min && userData.netWorth < l.max) || LEVELS[LEVELS.length -1];
+  const progressToNext = ((userData.netWorth - currentLevel.min) / (currentLevel.max - currentLevel.min)) * 100;
+
+  const calculateTTM = () => {
+    let balance = parseFloat(userData.netWorth) || 0;
+    let monthlyRate = (userData.returnRate / 100) / 12;
+    let months = 0;
+    const target = 1000000;
+    while (balance < target && months < 1200) { balance = balance * (1 + monthlyRate) + parseFloat(userData.monthlySavings); months++; }
+    return (months / 12).toFixed(1);
+  };
+
+  const handleRoutineComplete = () => {
+     setUserData(prev => ({
+        ...prev,
+        streak: prev.streak + 1,
+        xp: (prev.xp || 0) + 50
+     }));
+  };
+
+  return (
+    <div className="flex flex-col h-full pb-24 px-6 pt-8 animate-fade-in">
+      <div className="flex justify-between items-start mb-8">
+        <div><h2 className="text-slate-500 font-medium text-lg">Bonjour {userData.name} !</h2><h1 className="text-2xl font-black text-slate-800">Prêt à conquérir<br/>ton million ?</h1></div>
+        <div className="flex flex-col items-center bg-orange-50 px-3 py-2 rounded-2xl border border-orange-100"><div className="text-orange-500 font-bold flex items-center gap-1"><Zap size={18} fill="currentColor" /><span>{userData.streak}</span></div><span className="text-[10px] uppercase font-bold text-orange-300">Jours</span></div>
+      </div>
+
+      <Card className="bg-gradient-to-br from-slate-900 to-slate-800 border-none text-white mb-8 relative overflow-hidden shadow-xl">
+        <div className="absolute -right-4 -bottom-4 opacity-20"><CoinlyMascot size="lg" mood="happy" /></div>
+        <div className="relative z-10">
+            <div className="flex items-center gap-2 mb-3 text-yellow-400 text-xs font-bold tracking-wider uppercase"><Sparkles size={14} />La pensée du jour</div>
+            <p className="text-lg font-medium italic mb-4">"L'argent n'est qu'un outil. C'est toi le patron, pas lui."</p>
+            <Button variant="primary" onClick={() => setShowRoutine(true)} className="py-2 px-4 text-sm w-auto">Routine <ChevronRight size={16} /></Button>
+        </div>
+      </Card>
+
+      <div onClick={() => setView('calculator')} className="cursor-pointer mb-8">
+          <div className="flex items-center justify-between mb-2"><h3 className="font-bold text-slate-800 flex items-center gap-2"><Clock size={18} className="text-yellow-500" />Ton horizon</h3><span className="text-yellow-600 text-sm font-bold">Détails</span></div>
+          <Card className="border-l-4 border-l-yellow-400 flex items-center justify-between hover:shadow-md transition-shadow">
+              <div><p className="text-slate-500 text-sm">Cap vers le Million</p><p className="text-3xl font-black text-slate-800">{calculateTTM()} <span className="text-base font-normal text-slate-400">ans</span></p></div>
+              <div className="h-12 w-12 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600"><ChevronRight /></div>
+          </Card>
+      </div>
+
+      <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><Target size={18} className="text-purple-500" />Ta Progression</h3>
+      <div className="relative border-l-2 border-slate-200 ml-4 space-y-8 pb-8">
+        {LEVELS.slice(0, 5).map((level) => {
+          const isCurrent = level.id === currentLevel.id;
+          const isPast = level.id < currentLevel.id;
+          const Icon = level.icon;
+          return (
+            <div key={level.id} className={`relative pl-8 transition-all ${isCurrent ? 'scale-105 origin-left' : 'opacity-60'}`}>
+              <div className={`absolute -left-[9px] top-2 w-4 h-4 rounded-full border-2 border-white shadow-sm ${isPast ? 'bg-green-500' : isCurrent ? 'bg-yellow-500 animate-pulse' : 'bg-slate-300'}`} />
+              <Card className={`${isCurrent ? 'border-yellow-400 ring-2 ring-yellow-100' : ''} p-4`}>
+                <div className="flex items-start justify-between"><div className="flex gap-3"><div className={`p-2 rounded-xl ${isCurrent ? 'bg-yellow-100 text-yellow-600' : isPast ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'}`}><Icon size={20} /></div><div><h4 className={`font-bold ${isCurrent ? 'text-slate-900' : 'text-slate-600'}`}>{level.name}</h4><p className="text-xs text-slate-400">{level.desc}</p></div></div>{isCurrent && <span className="bg-yellow-400 text-slate-900 text-[10px] font-bold px-2 py-1 rounded-full">EN COURS</span>}{isPast && <CheckCircle2 size={18} className="text-green-500" />}</div>
+                {isCurrent && (<div className="mt-3"><div className="flex justify-between text-xs font-bold text-slate-500 mb-1"><span>{userData.netWorth} €</span><span>{level.max} €</span></div><ProgressBar progress={progressToNext} color="bg-yellow-400" /></div>)}
+              </Card>
+            </div>
+          );
+        })}
+      </div>
+      
+      {showRoutine && <RoutineModal onClose={() => setShowRoutine(false)} onComplete={handleRoutineComplete} />}
+    </div>
+  );
+};
+
+// --- APP SHELL ---
+
+export default function CoinlyApp() {
+  const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const [currentView, setCurrentView] = useState('home');
+  const [userData, setUserData] = useState({ name: "Alex", age: 24, netWorth: 1500, monthlySavings: 200, returnRate: 7, streak: 0, xp: 0 });
+
+  const handleOnboardingFinish = (data) => {
+    setUserData(prev => ({ 
+      ...prev, 
+      ...data, 
+      age: parseInt(data.age) || 24
+      // On garde netWorth à 1500 par défaut pour le calcul
+    }));
+    setOnboardingComplete(true);
+  };
+
+  if (!onboardingComplete) return <Onboarding onComplete={handleOnboardingFinish} />;
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-900 selection:bg-yellow-200 flex justify-center">
+      <style>{`
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-bounce-slow { animation: bounce 2s infinite; }
+        .animate-pulse-subtle { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+      `}</style>
+      
+      <div className="max-w-md w-full bg-slate-50 min-h-screen relative shadow-2xl overflow-hidden flex flex-col">
+        <div className="flex-1 overflow-hidden relative">
+          {currentView === 'home' && <HomeView userData={userData} setUserData={setUserData} setView={setCurrentView} />}
+          {currentView === 'calculator' && <TTMCalculatorView userData={userData} setUserData={setUserData} onBack={() => setCurrentView('home')} />}
+          {currentView === 'learn' && <LearnView userData={userData} />}
+        </div>
+        
+        <div className="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-md border-t border-slate-100 shadow-[0_-5px_20px_rgba(0,0,0,0.03)] px-6 py-3 flex justify-between items-center z-40 max-w-md mx-auto right-0">
+            <button onClick={() => setCurrentView('home')} className={`flex flex-col items-center gap-1 ${currentView === 'home' ? 'text-yellow-500' : 'text-slate-400'}`}><Home size={24} strokeWidth={currentView === 'home'?3:2} /><span className="text-[10px] font-bold">Accueil</span></button>
+            <button onClick={() => setCurrentView('calculator')} className={`flex flex-col items-center gap-1 ${currentView === 'calculator' ? 'text-yellow-500' : 'text-slate-400'}`}><div className={`rounded-full p-3 -mt-8 shadow-lg transition-transform ${currentView === 'calculator' ? 'bg-yellow-500 text-white scale-110' : 'bg-slate-800 text-white'}`}><TrendingUp size={24} /></div><span className="text-[10px] font-bold mt-1">Calculer</span></button>
+            <button onClick={() => setCurrentView('learn')} className={`flex flex-col items-center gap-1 ${currentView === 'learn' ? 'text-yellow-500' : 'text-slate-400'}`}><Award size={24} strokeWidth={currentView === 'learn'?3:2} /><span className="text-[10px] font-bold">Quêtes</span></button>
+        </div>
+      </div>
+    </div>
+  );
+}
