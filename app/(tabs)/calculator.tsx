@@ -8,6 +8,7 @@ import {
     Lock,
     RotateCcw,
     Save,
+    ShieldCheck,
     TrendingUp,
     Wallet
 } from 'lucide-react-native';
@@ -131,7 +132,7 @@ export default function CalculatorScreen() {
             </View>
 
             <ScrollView 
-                contentContainerStyle={{ paddingBottom: 140, paddingTop: 70 }}
+                contentContainerStyle={{ paddingBottom: 160, paddingTop: 70 }}
                 showsVerticalScrollIndicator={false}
             >
                 {/* --- 1. JAUGE PRINCIPALE --- */}
@@ -229,24 +230,24 @@ export default function CalculatorScreen() {
                             Ajuste ta stratégie
                         </Text>
 
-                        {/* CASH */}
+                        {/* CASH (Renommé en Épargne de Précaution) */}
                         <View className="mb-6">
                             <View className="flex-row justify-between items-center mb-3">
                                 <View className="flex-row items-center">
-                                    <View className="bg-blue-100 p-2.5 rounded-xl border-b-2 border-blue-200 mr-3"><Wallet size={20} color="#2563EB" /></View>
+                                    <View className="bg-emerald-100 p-2.5 rounded-xl border-b-2 border-emerald-200 mr-3"><ShieldCheck size={20} color="#059669" /></View>
                                     <View>
-                                        <Text className="text-slate-800 font-bold text-base">Sécurité</Text>
-                                        <Text className="text-slate-400 text-xs font-bold">Livrets, Cash</Text>
+                                        <Text className="text-slate-800 font-bold text-base">Épargne de Précaution</Text>
+                                        <Text className="text-slate-400 text-xs font-bold">Livret A, LDDS</Text>
                                     </View>
                                 </View>
-                                <View className="bg-blue-50 px-3 py-1 rounded-lg border border-blue-100">
-                                    <Text className="font-black text-blue-600 text-lg">+{simSavingsBreakdown.cash} €</Text>
+                                <View className="bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-100">
+                                    <Text className="font-black text-emerald-600 text-lg">+{simSavingsBreakdown.cash} €</Text>
                                 </View>
                             </View>
                             <Slider
                                 style={{ width: '100%', height: 40 }} minimumValue={0} maximumValue={1500} step={50}
                                 value={simSavingsBreakdown.cash} onValueChange={(v) => handleUpdateSavings('cash', v)}
-                                minimumTrackTintColor="#3B82F6" maximumTrackTintColor="#E2E8F0" thumbTintColor="#3B82F6"
+                                minimumTrackTintColor="#10B981" maximumTrackTintColor="#E2E8F0" thumbTintColor="#10B981"
                             />
                         </View>
 
@@ -314,27 +315,27 @@ export default function CalculatorScreen() {
                         </View>
                     </GameCard>
                 </View>
-            </ScrollView>
 
-            {/* --- BARRE D'ACTIONS FLOTTANTE --- */}
-            {hasChanges && (
-                <View className="absolute bottom-8 left-6 right-6 flex-row z-50">
-                    <TouchableOpacity 
-                        onPress={handleReset} 
-                        className="flex-1 bg-white border border-slate-200 border-b-[6px] border-b-slate-300 py-4 rounded-[24px] flex-row justify-center items-center mr-4 active:mt-1 active:border-b-0 shadow-sm"
-                    >
-                        <RotateCcw size={20} color="#64748B" />
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity 
-                        onPress={handleSave} 
-                        className="flex-[3] bg-[#FFC800] border border-[#D9A300] border-b-[6px] border-b-[#D9A300] py-4 rounded-[24px] flex-row justify-center items-center active:mt-1 active:border-b-0 shadow-sm"
-                    >
-                        <Save size={20} color="#714E08" className="mr-2" />
-                        <Text className="font-black text-[#714E08] text-lg uppercase">Appliquer</Text>
-                    </TouchableOpacity>
-                </View>
-            )}
+                {/* --- BARRE D'ACTIONS FLOTTANTE (Désormais dans le flux) --- */}
+                {hasChanges && (
+                    <View className="flex-row px-6 mt-4 mb-2 z-50">
+                        <TouchableOpacity 
+                            onPress={handleReset} 
+                            className="flex-1 bg-white border border-slate-200 border-b-[6px] border-b-slate-300 py-4 rounded-[24px] flex-row justify-center items-center mr-4 active:mt-1 active:border-b-0 shadow-sm"
+                        >
+                            <RotateCcw size={20} color="#64748B" />
+                        </TouchableOpacity>
+                        
+                        <TouchableOpacity 
+                            onPress={handleSave} 
+                            className="flex-[3] bg-[#FFC800] border border-[#D9A300] border-b-[6px] border-b-[#D9A300] py-4 rounded-[24px] flex-row justify-center items-center active:mt-1 active:border-b-0 shadow-sm"
+                        >
+                            <Save size={20} color="#714E08" className="mr-2" />
+                            <Text className="font-black text-[#714E08] text-lg uppercase">Appliquer</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+            </ScrollView>
         </View>
     );
 }

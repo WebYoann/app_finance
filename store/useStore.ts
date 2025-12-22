@@ -100,6 +100,8 @@ interface UserState {
   lastCheckInDate: string | null;
   dailyLogs: DailyLog[];
   lastCompletedQuestDate: string | null;
+  subscriptionAction: 'DONE' | 'LATER' | null;
+  subscriptionAmount: number; // NOUVEAU: Montant de l'abonnement identifié
 
   // --- NOUVEAU : SYSTÈME DE VIES ---
   lives: number;
@@ -108,7 +110,7 @@ interface UserState {
   // --- Actions ---
   setUserData: (data: Partial<UserState>) => void;
   setUserClass: (userClass: 'STUDENT' | 'PRO' | 'ENTREPRENEUR') => void;
-  setInitializationData: (data: { age: number; currentSavings: number; monthlySavings: number }) => void;
+  setInitializationData: (data: { age: number; currentSavings: number; monthlySavings: number; allocations?: { livret: number; bourse: number; crypto: number } }) => void;
   completeOnboarding: () => void;
   
   setLastCheckInDate: (date: string) => void;
@@ -125,8 +127,11 @@ interface UserState {
   addDailyRecord: (expense: number, saved: number) => void;
   addToSavings: (amount: number) => void;
   createAccount: () => void;
+  setSubscriptionAction: (status: 'DONE' | 'LATER') => void;
+  setSubscriptionAmount: (amount: number) => void;
+  applySubscriptionSavings: (amount: number) => void;
 
-  calculateTTM: (targetAmount?: number) => string; 
+  calculateTTM: (targetAmount?: number) => string;  
 }
 
 export const useUserStore = create<UserState>()(
@@ -160,6 +165,8 @@ export const useUserStore = create<UserState>()(
       lastCheckInDate: null,
       dailyLogs: [],
       lastCompletedQuestDate: null,
+      subscriptionAction: null,
+      subscriptionAmount: 15, // Valeur par défaut
 
       lives: 3,
       lastLifeLossDate: null,
@@ -196,6 +203,31 @@ export const useUserStore = create<UserState>()(
 
       createAccount: () => {
           set({ isGuest: false });
+      },
+
+      setSubscriptionAmount: (amount) => {
+          set({ subscriptionAmount: amount });
+      },
+
+      applySubscriptionSavings: (amount) => {
+          const state = get();
+          // Ajout définitif à l'épargne mensuelle
+          const newMonthlySavings = state.monthlySavings + amount;
+          const newRealSavings = state.realAverageSavings + (amount / 30.4);
+
+          const newTTM = calculateTTMValue(state.netWorth, newMonthlySavings, state.returnRate);
+
+          set({
+              monthlySavings: newMonthlySavings,
+              realAverageSavings: newRealSavings,
+              ttmYears: newTTM,
+              subscriptionAmount: amount, // On met à jour aussi le montant stocké pour référence
+              subscriptionAction: 'DONE' // On valide la quête
+          });
+      },
+
+      setSubscriptionAction: (status) => {
+          set({ subscriptionAction: status });
       },
 
       setAssets: (newAssets: AssetBreakdown) => {
@@ -235,27 +267,46 @@ export const useUserStore = create<UserState>()(
         });
       },
 
-      setInitializationData: ({ age, currentSavings, monthlySavings }) => {
+      setInitializationData: ({ age, currentSavings, monthlySavings, allocations }) => {
         const target = 1000000;
-        let ttm = "∞";
+        
+        let breakdown = { 
+            cash: Math.floor(monthlySavings * 0.5), 
+            invest: Math.floor(monthlySavings * 0.5), 
+            crypto: 0 
+        };
 
-        if (monthlySavings > 0) {
-            const months = (target - currentSavings) / monthlySavings;
-            const years = months / 12;
-            ttm = years > 100 ? "> 100" : years.toFixed(1);
+        if (allocations) {
+            // Conversion des pourcentages en montants réels
+            // allocations.livret -> cash (Sécurisé)
+            // allocations.bourse -> invest
+            // allocations.crypto -> crypto
+            
+            const cashAmount = Math.floor(monthlySavings * (allocations.livret / 100));
+            const investAmount = Math.floor(monthlySavings * (allocations.bourse / 100));
+            const cryptoAmount = Math.floor(monthlySavings * (allocations.crypto / 100));
+            
+            breakdown = {
+                cash: cashAmount,
+                invest: investAmount,
+                crypto: cryptoAmount
+            };
         }
+
+        // 1. Calcul du rendement pondéré initial
+        const newRate = calculateWeightedRate(breakdown);
+        
+        // 2. Calcul du TTM précis (avec intérêts composés)
+        const ttmCompound = calculateTTMValue(currentSavings, monthlySavings, newRate, target);
 
         set({
             age,
             netWorth: currentSavings,
             monthlySavings,
-            ttmYears: ttm,
-            // On initialise le breakdown par défaut pour matcher le total (50/50 safe/risk par défaut)
-            monthlySavingBreakdown: { 
-                cash: Math.floor(monthlySavings * 0.5), 
-                invest: Math.floor(monthlySavings * 0.5), 
-                crypto: 0 
-            }
+            ttmYears: ttmCompound,
+            returnRate: newRate,
+            // On initialise le breakdown avec les valeurs fournies ou par défaut
+            monthlySavingBreakdown: breakdown
         });
       },
 
@@ -385,7 +436,9 @@ export const useUserStore = create<UserState>()(
         timeSaved: '1.5 mois',
         ttmYears: '14.0',
         totalSavedFromRoutine: 0,
-        isInvestmentUnlocked: false
+        isInvestmentUnlocked: false,
+        subscriptionAction: null,
+        subscriptionAmount: 15
       }),
     }),
     {

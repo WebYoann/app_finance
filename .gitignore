@@ -2,12 +2,22 @@
 
 # dependencies
 node_modules/
+.pnp
+.pnp.js
 
 # Expo
 .expo/
 dist/
 web-build/
 expo-env.d.ts
+
+# Security - Environment Variables (TRÈS IMPORTANT)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
 
 # Native
 .kotlin/
@@ -25,19 +35,30 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
 
 # macOS
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE & Editors (Fichiers de config perso à ne pas partager)
+.idea/
+.vscode/
+*.swp
+*.swo
 
 # typescript
 *.tsbuildinfo
 
+# Ignored folders
 app-example
 
-# generated native folders
+# Generated native folders (Expo Prebuild / CNG)
+# Si tu modifies le code natif manuellement, enlève ces deux lignes
 /ios
 /android

@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { Lock, Rocket, Trophy, User } from 'lucide-react-native';
+import { Lock, Rocket, ShieldCheck, Trophy, User } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -241,6 +241,7 @@ export default function InitializationScreen() {
     const [epargne, setEpargne] = useState(100);
     
     // Advanced sliders
+    const [livretAlloc, setLivretAlloc] = useState(50); // Par défaut 50% en sécurité
     const [bourseAlloc, setBourseAlloc] = useState(0);
     const [cryptoAlloc, setCryptoAlloc] = useState(0);
     
@@ -263,6 +264,10 @@ export default function InitializationScreen() {
     // Calcul dynamique
     useEffect(() => {
         let score = (epargne * 2) + (patrimoine * 0.05);
+        
+        // Bonus pour une allocation saine (Livret rempli en premier)
+        if (livretAlloc > 0) score += 200;
+
         if (!isStudent) {
             score += (bourseAlloc * 50) + (cryptoAlloc * 20);
         }
@@ -287,7 +292,12 @@ export default function InitializationScreen() {
             setInitializationData({
                 age,
                 currentSavings: patrimoine,
-                monthlySavings: epargne
+                monthlySavings: epargne,
+                allocations: {
+                    livret: livretAlloc,
+                    bourse: bourseAlloc,
+                    crypto: cryptoAlloc
+                }
             });
             completeOnboarding();
             router.replace('/(tabs)');
@@ -424,6 +434,18 @@ export default function InitializationScreen() {
                                             Leviers
                                         </Text>
                                     </View>
+
+                                    {/* NOUVEAU SLIDER : Épargne de Précaution */}
+                                    <SmartInput
+                                        label="Épargne de Précaution (Livret A, LDDS)"
+                                        value={livretAlloc}
+                                        onChange={setLivretAlloc}
+                                        min={0}
+                                        max={100}
+                                        step={5}
+                                        unit="%"
+                                        trackColor="#10B981"
+                                    />
 
                                     <SmartInput
                                         label="Bourse"

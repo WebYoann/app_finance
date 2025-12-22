@@ -18,7 +18,9 @@ import Svg, { Circle, Defs, Stop, LinearGradient as SvgLinearGradient } from 're
 // Stores & Components
 // Assure-toi que ces chemins sont corrects par rapport à ton projet
 import DailyCheckInModal from '../../components/DailyCheckInModal';
+import GameModal from '../components/GameModal'; // Import GameModal
 import { useUserStore } from '../../store/useStore';
+import { INFLATION_CHAPTER_LEVELS, QUEST_VALIDATION_LEVEL } from '../../src/data/chapters'; // Import Levels
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -62,8 +64,9 @@ const GameCard = ({
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { name, netWorth, streak, lives, monthlySavings, ttmYears } = useUserStore();
+  const { name, netWorth, streak, lives, monthlySavings, ttmYears, subscriptionAction } = useUserStore();
   const [showRoutine, setShowRoutine] = useState(false);
+  const [showLevel5, setShowLevel5] = useState(false); // State for Quest Modal
   const insets = useSafeAreaInsets();
 
   // Données Simulées
@@ -269,6 +272,27 @@ export default function HomeScreen() {
                     </GameCard>
                   </View>
               </View>
+              
+              {/* QUÊTE SECONDAIRE (Dashboard Logic) */}
+              {subscriptionAction === 'LATER' && (
+                  <TouchableOpacity 
+                    onPress={() => setShowLevel5(true)}
+                    activeOpacity={0.95}
+                    className="w-full bg-white rounded-[24px] border-l-[6px] border-slate-100 border-l-orange-500 shadow-sm p-4 mb-5 flex-row items-center"
+                  >
+                      <View className="bg-orange-100 p-3 rounded-full mr-4">
+                          <Gift size={24} color="#F97316" fill="#FDBA74" />
+                      </View>
+                      <View className="flex-1">
+                          <Text className="text-orange-600 font-black text-xs uppercase tracking-wider mb-1">🎯 Mission en cours</Text>
+                          <Text className="text-slate-800 font-bold text-lg leading-6">Chasse au Gaspi</Text>
+                          <Text className="text-slate-500 text-xs font-medium mt-1">Coupe une dépense pour mettre à jour ton TTM.</Text>
+                      </View>
+                      <View className="bg-orange-500 px-3 py-2 rounded-xl">
+                           <Text className="text-white font-bold text-xs">J'AI RÉSILIÉ</Text>
+                      </View>
+                  </TouchableOpacity>
+              )}
 
               {/* BILAN RAPIDE */}
               <GameCard 
@@ -294,6 +318,14 @@ export default function HomeScreen() {
       <DailyCheckInModal 
         visible={showRoutine} 
         onClose={() => setShowRoutine(false)} 
+      />
+
+      {/* GAME MODAL POUR QUÊTE SECONDAIRE */}
+      <GameModal 
+        visible={showLevel5} 
+        level={QUEST_VALIDATION_LEVEL} // Niveau de Validation Spécial
+        onClose={() => setShowLevel5(false)}
+        onComplete={() => setShowLevel5(false)}
       />
     </View>
   );

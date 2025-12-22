@@ -277,9 +277,14 @@ const LoadingScreen = ({ visible, onFinish }: { visible: boolean, onFinish: () =
     const tip = useMemo(() => TIPS[Math.floor(Math.random() * TIPS.length)], []);
 
     const pulseAnim = useSharedValue(1);
+    const progressWidth = useSharedValue(0);
 
     useEffect(() => {
         if (visible) {
+             // Reset animations
+             progressWidth.value = 0;
+             progressWidth.value = withTiming(100, { duration: 3000, easing: Easing.linear });
+
              pulseAnim.value = withRepeat(
                 withSequence(
                     withTiming(1.1, { duration: 800 }),
@@ -297,6 +302,10 @@ const LoadingScreen = ({ visible, onFinish }: { visible: boolean, onFinish: () =
         transform: [{ scale: pulseAnim.value }]
     }));
 
+    const progressStyle = useAnimatedStyle(() => ({
+        width: `${progressWidth.value}%`
+    }));
+
     if (!visible) return null;
 
     return (
@@ -306,14 +315,29 @@ const LoadingScreen = ({ visible, onFinish }: { visible: boolean, onFinish: () =
                 <Animated.View style={animatedStyle}>
                     <Image 
                         source={require('../../assets/images/coinly/coinly_teaching.png')} 
-                        className="w-40 h-40 mb-8" 
+                        className="w-96 h-96 mb-8" 
                         resizeMode="contain" 
                     />
                 </Animated.View>
                 
-                <Animated.View entering={FadeInDown.delay(300)} className="bg-white p-6 rounded-2xl w-full shadow-sm items-center">
-                    <Text className="text-[#58CC02] font-black uppercase tracking-widest mb-2">Chargement...</Text>
-                    <Text className="text-slate-600 text-center font-medium leading-6">"{tip}"</Text>
+                <Animated.View entering={FadeInDown.delay(300)} className="bg-white p-8 rounded-3xl w-full shadow-lg items-center relative overflow-hidden">
+                    {/* Header */}
+                    <Text className="text-[#58CC02] font-black uppercase tracking-widest mb-4 text-sm">
+                        💡 Le saviez-vous ?
+                    </Text>
+                    
+                    {/* Contenu */}
+                    <Text className="text-slate-700 text-center font-bold text-xl leading-8 mb-8 italic">
+                        "{tip}"
+                    </Text>
+
+                    {/* Barre de Progression */}
+                    <View className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <Animated.View 
+                            className="h-full bg-[#58CC02] rounded-full"
+                            style={progressStyle}
+                        />
+                    </View>
                 </Animated.View>
             </View>
         </Modal>
@@ -321,9 +345,9 @@ const LoadingScreen = ({ visible, onFinish }: { visible: boolean, onFinish: () =
 };
 
 const GuideModal = ({ visible, unit, onClose }: { visible: boolean, unit: Unit | null, onClose: () => void }) => {
-    if (!unit) return null;
+    if (!unit || !visible) return null;
     return (
-        <Modal visible={visible} transparent animationType="fade">
+        <View style={{position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 9999, elevation: 9999}}>
             <View className="flex-1 bg-black/50 justify-end">
                 <Animated.View entering={SlideInRight.springify()} className="bg-white h-[85%] rounded-t-[32px] p-0 overflow-hidden">
                     <View style={{ backgroundColor: unit.headerColor }} className="p-6 pt-8 flex-row items-center justify-between">
@@ -337,7 +361,7 @@ const GuideModal = ({ visible, unit, onClose }: { visible: boolean, unit: Unit |
                     </View>
                     <ScrollView contentContainerStyle={{ padding: 24 }}>
                         <View className="items-center mb-8">
-                            <Image source={require('../../assets/images/coinly/coinly_teaching.png')} className="w-52 h-52 mb-4" resizeMode="contain" />
+                            <Image source={require('../../assets/images/coinly/coinly_teaching.png')} className="w-72 h-72 mb-4" resizeMode="contain" />
                             <Text className="text-slate-500 font-medium text-center italic">"Voici les points clés à retenir pour maîtriser ce sujet !"</Text>
                         </View>
                         {unit.guideContent?.map((point, i) => (
@@ -349,14 +373,14 @@ const GuideModal = ({ visible, unit, onClose }: { visible: boolean, unit: Unit |
                             </View>
                         ))}
                     </ScrollView>
-                    <View className="p-6 border-t border-slate-100">
-                        <TouchableOpacity onPress={onClose} style={{ backgroundColor: unit.headerColor, borderColor: unit.textColor }} className="w-full py-4 rounded-2xl border-b-[6px] active:translate-y-1 active:border-b-0">
+                    <View className="p-6 border-t border-slate-100 pb-28">
+                        <TouchableOpacity onPress={onClose} style={{ backgroundColor: unit.headerColor, borderColor: unit.textColor }} className="w-full py-4 rounded-2xl border-b-[6px] active:scale-[0.98] active:translate-y-1">
                             <Text style={{ color: unit.textColor }} className="font-black text-center text-lg uppercase">J'ai compris</Text>
                     </TouchableOpacity>
                     </View>
                 </Animated.View>
             </View>
-        </Modal>
+        </View>
     );
 };
 
@@ -536,7 +560,7 @@ const StartQuestModal = ({ visible, level, onClose, onStart }: any) => {
                     <Text className="text-2xl font-black text-slate-700 mb-2">{level.title}</Text>
                     <Text className="text-slate-500 font-medium text-lg mb-6">{level.description}</Text>
                     {/* <Image source={require('../../assets/images/coinly/coinly.png')} className="w-60 h-60 mb-8" resizeMode="contain" /> */}
-                    <TouchableOpacity onPress={onStart} className="w-full bg-[#58CC02] py-4 rounded-2xl border-b-[6px] border-[#46A302] active:border-b-0 active:translate-y-1 mb-4">
+                    <TouchableOpacity onPress={onStart} className="w-full bg-[#58CC02] py-4 rounded-2xl border-b-[6px] border-[#46A302] active:scale-[0.98] active:translate-y-1 mb-4">
                         <Text className="text-white font-black text-center text-xl uppercase">C'est parti ! (-1 ⚡️)</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={onClose} className="p-2">
@@ -565,7 +589,7 @@ const VictoryModal = ({ visible, level, onContinue }: any) => {
                         <Text className="text-yellow-700 font-black text-2xl text-center">+ {level.xpReward} XP</Text>
                     </View>
                     
-                    <TouchableOpacity onPress={onContinue} className="bg-[#58CC02] w-full py-4 rounded-2xl border-b-[6px] border-[#46A302] active:translate-y-1">
+                    <TouchableOpacity onPress={onContinue} className="bg-[#58CC02] w-full py-4 rounded-2xl border-b-[6px] border-[#46A302] active:scale-[0.98] active:translate-y-1">
                         <Text className="text-white font-black text-center text-xl uppercase">Continuer</Text>
                     </TouchableOpacity>
                 </Animated.View>
